@@ -133,7 +133,9 @@ export default function UgovorOObradiPage() {
           </li>
           <li>
             Kriptografski otisak (hash) upisan na blockchain ne može se izmijeniti ni obrisati. Iz njega se ne mogu direktno pročitati
-            lični podaci, ali ga je moguće ponovo izračunati ko god zna tačne ulazne podatke. Voditelj je upoznat s tom činjenicom.
+            lični podaci. Kod novijih certifikata u izračun ulazi i nasumični kod (salt) koji se čuva samo u bazi podataka, pa se hash
+            ne može ponovo izračunati samo iz poznatog imena i e-maila. Kod starijih certifikata, izdatih bez salta, hash je moguće ponovo
+            izračunati ko god zna tačne ulazne podatke. Voditelj je upoznat s tom činjenicom.
           </li>
         </UL>
       </Section>

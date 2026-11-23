@@ -2,7 +2,8 @@ import { NextResponse, after } from 'next/server';
 import { Pool } from 'pg';
 import { ethers } from 'ethers';
 import { apiError, containsInvalidText, guardApiRequest, INVALID_TEXT_MESSAGE } from '@/app/lib/apiGuard';
-import { computeCertHash } from '@/app/lib/certHash';
+import { computeCertHash, generateHashSalt } from '@/app/lib/certHash';
+import { dupKey, findExistingCertificates } from '@/app/lib/duplicates';
 import { sendCertificateEmail } from '@/app/lib/email';
 
 const pool = new Pool({
@@ -21,6 +22,7 @@ interface Prepared {
   identifier: string;
   metadata: Record<string, unknown>;
   expiresAt: Date | null;
+  salt: string;
   hash: string;
 }
 
@@ -101,8 +103,10 @@ export async function POST(req: Request) {
       const own = parseDate(r.expiresAt);
       if (own === 'invalid') return apiError(`${at}.expiresAt nije ispravan datum.`, 400);
 
+      const salt = generateHashSalt();
       prepared.push({
         index: i,
+        salt,
         studentName,
         studentEmail,
         identifier,
@@ -115,6 +119,7 @@ export async function POST(req: Request) {
           certificateType,
           identifier,
           metadata,
+          salt,
         }),
       });
     }
@@ -124,32 +129,36 @@ export async function POST(req: Request) {
 
     client = await pool.connect();
 
-    // Isti hash istovremeno u drugom zahtjevu (pojedinačnom ili masovnom) se serijalizuje.
+    // Isti sadržaj istovremeno u drugom zahtjevu (pojedinačnom ili masovnom) se serijalizuje.
     // Ključevi se zaključavaju sortirano da se dva masovna zahtjeva ne zaglave međusobno.
-    const uniqueHashes = Array.from(new Set(prepared.map((p) => p.hash))).sort();
+    const lockKeys = Array.from(
+      new Set(
+        prepared.map((p) =>
+          [institution.id, p.studentName, p.studentEmail, certificateType, p.identifier, JSON.stringify(p.metadata)].join('|').toLowerCase()
+        )
+      )
+    ).sort();
     locked = true;
-    for (const h of uniqueHashes) {
+    for (const h of lockKeys) {
       await client.query('SELECT pg_advisory_lock(hashtext($1))', [h]);
     }
 
-    const existing = await client.query(
-      'SELECT id, certificate_hash, tx_hash, status FROM certificates WHERE certificate_hash = ANY($1)',
-      [uniqueHashes]
-    );
-    const existingByHash = new Map<string, { id: number; tx_hash: string; status: string }>();
-    for (const row of existing.rows) existingByHash.set(row.certificate_hash, row);
+    const items = prepared.map((p) => ({ name: p.studentName, email: p.studentEmail, identifier: p.identifier, metadata: p.metadata }));
+    const existingByIndex = await findExistingCertificates(client, institution.id, certificateType, items);
 
-    // Novi: nema ih u bazi; ako se isti certifikat ponavlja u listi, izdaje se samo prvi
+    // Novi: nema aktivnog istog u bazi; ako se isti certifikat ponavlja u listi, izdaje se samo prvi
     const toIssue: Prepared[] = [];
-    const seen = new Set<string>();
+    const firstByKey = new Map<string, Prepared>();
     for (const p of prepared) {
-      if (existingByHash.has(p.hash) || seen.has(p.hash)) continue;
-      seen.add(p.hash);
+      if (existingByIndex.has(p.index)) continue;
+      const k = dupKey(p.studentName, p.studentEmail, p.identifier, p.metadata);
+      if (firstByKey.has(k)) continue;
+      firstByKey.set(k, p);
       toIssue.push(p);
     }
 
     let txHash: string | null = null;
-    const insertedByHash = new Map<string, number>();
+    const insertedByIndex = new Map<number, number>();
 
     if (toIssue.length > 0) {
       const rpcUrl = process.env.BLOCKCHAIN_RPC_URL;
@@ -178,8 +187,8 @@ export async function POST(req: Request) {
           const inserted = await client.query(
             `INSERT INTO certificates (
                student_name, student_email, identifier, certificate_type,
-               institution_id, metadata, certificate_hash, tx_hash, expires_at, status, created_at
-             ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'active', NOW())
+               institution_id, metadata, certificate_hash, tx_hash, expires_at, hash_salt, status, created_at
+             ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'active', NOW())
              RETURNING id`,
             [
               p.studentName,
@@ -191,9 +200,10 @@ export async function POST(req: Request) {
               p.hash,
               txHash,
               p.expiresAt,
+              p.salt,
             ]
           );
-          insertedByHash.set(p.hash, inserted.rows[0].id);
+          insertedByIndex.set(p.index, inserted.rows[0].id);
         }
         await client.query('COMMIT');
       } catch (dbError) {
@@ -204,17 +214,20 @@ export async function POST(req: Request) {
     }
 
     const results = prepared.map((p) => {
-      const old = existingByHash.get(p.hash);
-      const newId = insertedByHash.get(p.hash);
-      const issuedNow = newId !== undefined && toIssue.some((t) => t.index === p.index);
+      const old = existingByIndex.get(p.index);
+      // Ponovljeni red u listi vraća certifikat prvog takvog reda
+      const src = old ? null : firstByKey.get(dupKey(p.studentName, p.studentEmail, p.identifier, p.metadata)) ?? p;
+      const newId = src ? insertedByIndex.get(src.index) : undefined;
+      const issuedNow = !old && newId !== undefined && src!.index === p.index;
+      const hash = old ? old.certificate_hash : src!.hash;
       return {
         index: p.index,
         alreadyIssued: !issuedNow,
         certificateId: old ? old.id : newId,
-        certificateHash: p.hash,
+        certificateHash: hash,
         txHash: old ? old.tx_hash : txHash,
         status: old ? old.status : 'active',
-        verifyUrl: verifyUrl(p.hash),
+        verifyUrl: verifyUrl(hash),
       };
     });
 
@@ -226,7 +239,7 @@ export async function POST(req: Request) {
         studentName: p.studentName,
         certificateTitle: certificateType,
         verifyToken: p.hash,
-        certificateId: insertedByHash.get(p.hash)!,
+        certificateId: insertedByIndex.get(p.index)!,
       }));
       after(async () => {
         for (const mail of queue) {

@@ -3,7 +3,8 @@ import { Pool } from 'pg';
 import { ethers } from 'ethers';
 import { sendCertificateEmail } from '../../../lib/email';
 import { getServerSession } from 'next-auth';
-import { computeCertHash } from '../../../lib/certHash';
+import { computeCertHash, generateHashSalt } from '../../../lib/certHash';
+import { findExistingCertificates } from '../../../lib/duplicates';
 
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
@@ -43,6 +44,7 @@ export async function POST(req: Request) {
     const body = await req.json();
     // DODANO: Izvlačimo i expiresAt iz tijela zahtjeva
     const { studentName, studentEmail, certificateType, identifier, metadata, expiresAt } = body;
+    const allowDuplicates = body.allowDuplicates === true;
     // Slanje maila je opcionalno; kod pojedinačnog izdavanja je po defaultu uključeno
     const sendEmail = body.sendEmail !== false;
 
@@ -62,7 +64,26 @@ export async function POST(req: Request) {
     // Obrada datuma isteka (ako je proslijeđen, pretvaramo ga u format za bazu, inače je null)
     const finalExpiresAt = expiresAt ? new Date(expiresAt) : null;
 
-    // Računanje hasha preko centralne funkcije
+    // Upozorenje ako je potpuno isti certifikat (isti podaci) već izdat i aktivan.
+    // Hash se ne može koristiti za to jer je zbog salta svaki put drugačiji.
+    if (!allowDuplicates) {
+      const dups = await findExistingCertificates(client, institutionId, finalCertType, [
+        { name: studentName, email: studentEmail, identifier: cleanIdentifier, metadata: validMetadata },
+      ]);
+      if (dups.size > 0) {
+        client.release();
+        return NextResponse.json(
+          {
+            error: 'Već ste izdali ovakav certifikat (isto ime, e-mail, vrsta, identifikator i podaci) i on je još aktivan. Ako ga želite izdati ponovo, potvrdite izdavanje.',
+            code: 'DUPLICATE',
+          },
+          { status: 409 }
+        );
+      }
+    }
+
+    // Računanje hasha preko centralne funkcije (sa nasumičnim saltom)
+    const hashSalt = generateHashSalt();
     const certificateHash = computeCertHash({
       institutionId,
       studentName,
@@ -70,6 +91,7 @@ export async function POST(req: Request) {
       certificateType: finalCertType,
       identifier: cleanIdentifier,
       metadata: validMetadata,
+      salt: hashSalt,
     });
 
     const rpcUrl = process.env.BLOCKCHAIN_RPC_URL;
@@ -106,9 +128,9 @@ export async function POST(req: Request) {
     const queryText = `
       INSERT INTO certificates (
         student_name, student_email, identifier, certificate_type, 
-        institution_id, metadata, certificate_hash, tx_hash, expires_at, status, created_at
+        institution_id, metadata, certificate_hash, tx_hash, expires_at, hash_salt, status, created_at
       )
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'active', NOW())
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'active', NOW())
       RETURNING id;
     `;
     
@@ -121,7 +143,8 @@ export async function POST(req: Request) {
       metadataString, 
       certificateHash, 
       txHash,
-      finalExpiresAt // Vrijednost za expires_at ($9)
+      finalExpiresAt, // Vrijednost za expires_at ($9)
+      hashSalt
     ];
 
     const result = await client.query(queryText, values);

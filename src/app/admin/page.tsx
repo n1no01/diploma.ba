@@ -78,22 +78,6 @@ export default function AdminDashboard() {
     }
   };
 
-  const openDetailsModal = async (inst: Institution) => {
-    setSelectedInst(inst);
-    setLoadingCerts(true);
-    try {
-      const res = await fetch(`/api/admin/institutions?id=${inst.id}`);
-      const data = await res.json();
-      if (res.ok) {
-        setCertificates(data.certificates);
-      }
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoadingCerts(false);
-    }
-  };
-
   // Filtriranje ustanova
   const filteredInstitutions = institutions.filter(inst => {
     const matchesTab = 
@@ -228,12 +212,6 @@ export default function AdminDashboard() {
                       </span>
                     </td>
                     <td className="p-4 text-right space-x-2">
-                      <button
-                        onClick={() => openDetailsModal(inst)}
-                        className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold transition cursor-pointer"
-                      >
-                        Detalji
-                      </button>
                       {!inst.is_approved ? (
                         <button
                           onClick={() => handleApprovalChange(inst.id, true)}

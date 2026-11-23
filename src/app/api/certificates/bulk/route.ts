@@ -3,7 +3,8 @@ import { Pool } from 'pg';
 import { ethers } from 'ethers';
 import { sendCertificateEmail } from '../../../lib/email';
 import { getServerSession } from 'next-auth';
-import { computeCertHash } from '../../../lib/certHash';
+import { computeCertHash, generateHashSalt } from '../../../lib/certHash';
+import { dupKey, findExistingCertificates } from '../../../lib/duplicates';
 
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
@@ -51,6 +52,7 @@ export async function POST(request: Request) {
     const body = await request.json();
     // DODANO: Izvlačimo i expiresAt iz tijela zahtjeva (može biti zajednički za cijeli batch ili po primatelju, ovdje uzimamo globalni ili opcionalni iz root-a, prilagodi ako ide po primatelju)
     const { certificateType, recipients, metadata, expiresAt } = body;
+    const allowDuplicates = body.allowDuplicates === true;
     // Slanje mailova je opcionalno; kod masovnog izdavanja je po defaultu ISKLJUČENO
     const sendEmails = body.sendEmails === true;
 
@@ -84,6 +86,7 @@ export async function POST(request: Request) {
         const studentEmail = r.email.trim();
         const identifier = r.identifier ? r.identifier.trim() : '';
 
+        const hashSalt = generateHashSalt();
         const certificateHash = computeCertHash({
           institutionId,
           studentName,
@@ -91,6 +94,7 @@ export async function POST(request: Request) {
           certificateType: finalCertType,
           identifier,
           metadata: validMetadata,
+          salt: hashSalt,
         });
 
         return {
@@ -99,6 +103,7 @@ export async function POST(request: Request) {
           identifier: identifier || null,
           metadata: metadataString,
           certificateHash: certificateHash,
+          hashSalt,
           // Ako želiš da svaki primatelj u batchu može imati svoj expiresAt, stavi r.expiresAt ovdje:
           expiresAt: r.expiresAt ? new Date(r.expiresAt) : finalExpiresAt,
         };
@@ -110,18 +115,31 @@ export async function POST(request: Request) {
     }
 
     // 1. PROVJERA DUPLIKATA U BAZI (Prije upisa na blockchain)
-    const hashesToCheck = processedRecipients.map(r => r.certificateHash);
-    const existingCheck = await client.query(
-      'SELECT certificate_hash FROM certificates WHERE certificate_hash = ANY($1)',
-      [hashesToCheck]
-    );
-
-    if (existingCheck.rows.length > 0) {
-      client.release();
-      return NextResponse.json(
-        { error: `Greška: Jedan ili više certifikata iz ove liste već postoji u bazi podataka.` },
-        { status: 409 }
-      );
+    // Duplikat = potpuno isti podaci (ime, e-mail, vrsta, identifikator, metapodaci) kao aktivan certifikat,
+    // ili isti red dvaput u listi. Hash se ne može koristiti jer je zbog salta svaki put drugačiji.
+    if (!allowDuplicates) {
+      const items = processedRecipients.map((r) => ({ name: r.name, email: r.email, identifier: r.identifier, metadata: validMetadata }));
+      const inDb = await findExistingCertificates(client, institutionId, finalCertType, items);
+      const seenKeys = new Set<string>();
+      const inList = new Set<number>();
+      items.forEach((it, idx) => {
+        const k = dupKey(it.name, it.email, it.identifier, it.metadata);
+        if (seenKeys.has(k)) inList.add(idx);
+        else seenKeys.add(k);
+      });
+      const rows = Array.from(new Set([...inDb.keys(), ...inList])).sort((a, b) => a - b);
+      if (rows.length > 0) {
+        client.release();
+        const names = rows.slice(0, 5).map((i) => processedRecipients[i].name).join(', ');
+        return NextResponse.json(
+          {
+            error: `Već postoje ovakvi aktivni certifikati (${rows.length}): ${names}${rows.length > 5 ? ', ...' : ''}. Ništa nije izdato. Uklonite ih iz liste ili potvrdite izdavanje.`,
+            code: 'DUPLICATE',
+            duplicateCount: rows.length,
+          },
+          { status: 409 }
+        );
+      }
     }
 
     // 2. PROVERA BLOKČEJN VARIJABLI
@@ -162,9 +180,9 @@ export async function POST(request: Request) {
         const query = `
           INSERT INTO certificates (
             institution_id, certificate_type, student_name, student_email, 
-            identifier, metadata, certificate_hash, tx_hash, expires_at, status, created_at
+            identifier, metadata, certificate_hash, tx_hash, expires_at, hash_salt, status, created_at
           )
-          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'active', NOW())
+          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'active', NOW())
           RETURNING id, student_name, student_email, identifier, metadata, certificate_hash, tx_hash, expires_at;
         `;
 
@@ -177,7 +195,8 @@ export async function POST(request: Request) {
           recipient.metadata, 
           recipient.certificateHash, 
           txHash,
-          recipient.expiresAt // Vrijednost za expires_at ($9)
+          recipient.expiresAt, // Vrijednost za expires_at ($9)
+          recipient.hashSalt
         ];
         
         const res = await client.query(query, values);

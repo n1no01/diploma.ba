@@ -16,6 +16,13 @@ export interface CertificateHashParams {
   certificateType: string;
   identifier?: string | null;
   metadata?: unknown;
+  /** Nasumični kod po certifikatu (hash_salt). Prazno = stari certifikat bez salta. */
+  salt?: string | null;
+}
+
+// Novi nasumični salt (16 bajtova, hex) za svaki novi certifikat
+export function generateHashSalt(): string {
+  return crypto.randomBytes(16).toString('hex');
 }
 
 // Jedinstvena funkcija za izračunavanje kriptografskog hasha (koristi se i u issue, bulk i verify)
@@ -36,6 +43,8 @@ export function computeCertHash(params: CertificateHashParams): string {
   }
   const metadataString = canonicalizeJson(parsedMetadata || {});
 
-  const canonicalString = `${institutionId}|${studentName}|${studentEmail}|${certificateType}|${identifier}|${metadataString}`;
+  // Bez salta formula je ista kao ranije (stari certifikati); sa saltom se on dodaje na kraj
+  const base = `${institutionId}|${studentName}|${studentEmail}|${certificateType}|${identifier}|${metadataString}`;
+  const canonicalString = params.salt ? `${base}|${params.salt}` : base;
   return crypto.createHash('sha256').update(canonicalString).digest('hex');
 }

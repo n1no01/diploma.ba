@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server';
 import { Pool } from 'pg';
 import { ethers } from 'ethers';
 import { authenticateApiKey } from '@/app/lib/apiKey';
-import { computeCertHash } from '@/app/lib/certHash';
+import { computeCertHash, generateHashSalt } from '@/app/lib/certHash';
+import { findExistingCertificates } from '@/app/lib/duplicates';
 import { sendCertificateEmail } from '@/app/lib/email';
 import { apiError, CERT_COLUMNS, containsInvalidText, formatCertificate, guardApiRequest, INVALID_TEXT_MESSAGE } from '@/app/lib/apiGuard';
 import { consumeRateLimit, getClientIp, hitRateLimit, isRateLimited } from '@/app/lib/rateLimit';
@@ -87,6 +88,32 @@ export async function POST(req: Request) {
       if (isNaN(expiresAt.getTime())) return err('expiresAt nije ispravan datum (npr. 2030-12-31).', 400);
     }
 
+    const baseUrl = process.env.APP_URL || 'https://diploma.ba';
+
+    client = await pool.connect();
+
+    // Isti zahtjev poslan istovremeno dvaput: serijalizujemo ga po sadržaju (hash je zbog salta svaki put drugačiji)
+    lockKey = [institution.id, studentName, studentEmail, certificateType, identifier, JSON.stringify(metadata)].join('|').toLowerCase();
+    await client.query('SELECT pg_advisory_lock(hashtext($1))', [lockKey]);
+
+    // Idempotentnost: certifikat već postoji -> vrati ga, bez novog upisa na blockchain i bez maila
+    const existing = await findExistingCertificates(client, institution.id, certificateType, [
+      { name: studentName, email: studentEmail, identifier, metadata },
+    ]);
+    const already = existing.get(0);
+    if (already) {
+      return NextResponse.json({
+        success: true,
+        alreadyIssued: true,
+        certificateId: already.id,
+        certificateHash: already.certificate_hash,
+        txHash: already.tx_hash,
+        status: already.status,
+        verifyUrl: `${baseUrl}/verifikuj?hash=${already.certificate_hash}`,
+      });
+    }
+
+    const hashSalt = generateHashSalt();
     const certificateHash = computeCertHash({
       institutionId: institution.id,
       studentName,
@@ -94,32 +121,9 @@ export async function POST(req: Request) {
       certificateType,
       identifier,
       metadata,
+      salt: hashSalt,
     });
-    const baseUrl = process.env.APP_URL || 'https://diploma.ba';
     const verifyUrl = `${baseUrl}/verifikuj?hash=${certificateHash}`;
-
-    client = await pool.connect();
-
-    // Isti zahtjev poslan istovremeno dvaput: serijalizujemo ga po hashu
-    lockKey = certificateHash;
-    await client.query('SELECT pg_advisory_lock(hashtext($1))', [lockKey]);
-
-    // Idempotentnost: certifikat već postoji -> vrati ga, bez novog upisa na blockchain i bez maila
-    const existing = await client.query(
-      'SELECT id, tx_hash, status FROM certificates WHERE certificate_hash = $1',
-      [certificateHash]
-    );
-    if (existing.rows.length > 0) {
-      return NextResponse.json({
-        success: true,
-        alreadyIssued: true,
-        certificateId: existing.rows[0].id,
-        certificateHash,
-        txHash: existing.rows[0].tx_hash,
-        status: existing.rows[0].status,
-        verifyUrl,
-      });
-    }
 
     const rpcUrl = process.env.BLOCKCHAIN_RPC_URL;
     const contractAddress = process.env.CONTRACT_ADDRESS;
@@ -145,8 +149,8 @@ export async function POST(req: Request) {
     const inserted = await client.query(
       `INSERT INTO certificates (
          student_name, student_email, identifier, certificate_type,
-         institution_id, metadata, certificate_hash, tx_hash, expires_at, status, created_at
-       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'active', NOW())
+         institution_id, metadata, certificate_hash, tx_hash, expires_at, hash_salt, status, created_at
+       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'active', NOW())
        RETURNING id`,
       [
         studentName,
@@ -158,6 +162,7 @@ export async function POST(req: Request) {
         certificateHash,
         txHash,
         expiresAt,
+        hashSalt,
       ]
     );
     const certificateId = inserted.rows[0].id;

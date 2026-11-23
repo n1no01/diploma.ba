@@ -269,7 +269,7 @@ const faq: [string, string][] = [
   ],
   [
     'Zašto je identifier preporučen, a nije obavezan?',
-    'Certifikat se prepoznaje po hashu izračunatom iz ustanove, imena, emaila, naziva certifikata, identifikatora i metadata. Ako se sve to poklopi, riječ je o istom certifikatu. Ako ista osoba treba dva certifikata s istim nazivom (npr. isti kurs u dva ciklusa), pošaljite različit identifier ili metadata. Dvije osobe s istim imenom, a različitim emailom, uvijek dobijaju različite certifikate.',
+    'Certifikat se prepoznaje po podacima: ustanova, ime, email, naziv certifikata, identifikator i metadata. Ako ustanova već ima aktivan certifikat s potpuno istim podacima, riječ je o istom certifikatu i vraća se postojeći. Ako ista osoba treba dva certifikata s istim nazivom (npr. isti kurs u dva ciklusa), pošaljite različit identifier ili metadata. Dvije osobe s istim imenom, a različitim emailom, uvijek dobijaju različite certifikate.',
   ],
   [
     'Imam 500 polaznika. Kako da izdam sve certifikate?',
@@ -289,7 +289,7 @@ const faq: [string, string][] = [
   ],
   [
     'Mogu li poništen certifikat ponovo aktivirati?',
-    'Ne. Poništavanje je trajno jer se upisuje i na blockchain. Ako je greška, izdajte novi certifikat (uz drugačiji identifier, jer će isti podaci dati isti hash).',
+    'Ne. Poništavanje je trajno jer se upisuje i na blockchain. Ako je greška, izdajte novi certifikat.',
   ],
   [
     'Kako da testiram a da ne pravim prave certifikate?',

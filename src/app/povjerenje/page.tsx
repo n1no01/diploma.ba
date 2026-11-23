@@ -37,6 +37,7 @@ const c = {
   certificate_type: 'Naziv certifikata',
   identifier: '',
   metadata: {},
+  hash_salt: 'SALT_IZ_IZVOZA', // prazno za starije certifikate
 };
 
 const input = [
@@ -46,6 +47,7 @@ const input = [
   c.certificate_type.trim().toLowerCase(),
   (c.identifier || '').trim(),
   canon(c.metadata || {}),
+  ...(c.hash_salt ? [c.hash_salt] : []),
 ].join('|');
 
 const hash = createHash('sha256').update(input).digest('hex');
@@ -118,7 +120,7 @@ export default function PovjerenjePage() {
             <code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">
               ID_ustanove|ime|e-mail|vrsta|identifikator|metapodaci
             </code>
-            , gdje se ime, e-mail i vrsta prethodno skrate i pretvore u mala slova, identifikator se samo skrati, a metapodaci su JSON
+            , a ako certifikat ima nasumični kod (hash_salt), on se dodaje na kraj nakon još jednog znaka |. Salt je jedinstven za svaki certifikat i dio je izvoza podataka; stariji certifikati nemaju salt i računaju se bez njega. Ime, e-mail i vrsta prethodno skrate i pretvore u mala slova, identifikator se samo skrati, a metapodaci su JSON
             s abecedno sortiranim ključevima na svim nivoima (prazni metapodaci su <code className="text-xs bg-slate-100 px-1 rounded">{'{}'}</code>).
             Rezultat je heksadecimalni zapis od 64 znaka.
           </li>

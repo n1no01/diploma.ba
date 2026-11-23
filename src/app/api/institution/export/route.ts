@@ -13,7 +13,9 @@ const MAX_ROWS = 100000;
 
 const HASH_FORMULA =
   'sha256(institution_id|ime|e-mail|vrsta|identifikator|metapodaci): ime, e-mail i vrsta se skrate i pišu malim slovima, ' +
-  'identifikator se samo skrati, metapodaci su JSON s abecedno sortiranim ključevima na svim nivoima ({} ako su prazni)';
+  'identifikator se samo skrati, metapodaci su JSON s abecedno sortiranim ključevima na svim nivoima ({} ako su prazni). ' +
+  'Ako certifikat ima hash_salt, formuli se na kraj dodaje |hash_salt: sha256(institution_id|ime|e-mail|vrsta|identifikator|metapodaci|hash_salt). ' +
+  'Stariji certifikati bez hash_salt računaju se bez tog dijela';
 
 interface CertRow {
   id: number;
@@ -27,6 +29,7 @@ interface CertRow {
   status: string | null;
   expires_at: Date | string | null;
   created_at: Date | string;
+  hash_salt: string | null;
 }
 
 function toIso(v: Date | string | null): string {
@@ -68,7 +71,7 @@ export async function GET(request: Request) {
 
     const result = await pool.query(
       `SELECT id, student_name, student_email, certificate_type, identifier, metadata,
-              certificate_hash, tx_hash, status, expires_at, created_at
+              certificate_hash, tx_hash, status, expires_at, created_at, hash_salt
          FROM certificates
         WHERE institution_id = $1
         ORDER BY id ASC
@@ -86,6 +89,7 @@ export async function GET(request: Request) {
           certificateType: r.certificate_type,
           identifier: r.identifier,
           metadata: r.metadata,
+          salt: r.hash_salt,
         });
         hashMatches = !!r.certificate_hash && recomputed.toLowerCase() === r.certificate_hash.toLowerCase();
       } catch {
@@ -105,6 +109,7 @@ export async function GET(request: Request) {
         status: r.status ?? '',
         issued_at: toIso(r.created_at),
         expires_at: toIso(r.expires_at),
+        hash_salt: r.hash_salt ?? '',
         hash_matches: hashMatches,
       };
     });
@@ -134,7 +139,7 @@ export async function GET(request: Request) {
 
     const columns = [
       'id', 'institution_id', 'student_name', 'student_email', 'certificate_type', 'identifier',
-      'metadata', 'certificate_hash', 'tx_hash', 'status', 'issued_at', 'expires_at', 'hash_matches',
+      'metadata', 'certificate_hash', 'tx_hash', 'status', 'issued_at', 'expires_at', 'hash_salt', 'hash_matches',
     ] as const;
 
     const lines = [columns.map(csvCell).join(',')];

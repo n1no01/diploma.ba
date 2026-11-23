@@ -37,7 +37,7 @@ export default function PrivacyPolicyPage() {
         <section className="space-y-4">
           <h2 className="text-xl font-bold text-slate-900">3. Blockchain i Privatnost</h2>
           <p className="text-sm leading-relaxed text-slate-600">
-            diploma.ba koristi hibridni pristup. Lični podaci <strong className="text-slate-900">nikada se ne pohranjuju direktno na blockchain</strong>. Na Base blockchain šalje se isključivo kriptografski hash zapis (otisak) koji garantuje nepromjenjivost i integritet dokumenta, dok sami podaci ostaju zaštićeni u našoj bazi podataka.
+            diploma.ba koristi hibridni pristup. Lični podaci <strong className="text-slate-900">nikada se ne pohranjuju direktno na blockchain</strong>. Na Base blockchain šalje se isključivo kriptografski hash zapis (otisak) koji garantuje nepromjenjivost i integritet dokumenta, dok sami podaci ostaju zaštićeni u našoj bazi podataka. U izračun hasha novih certifikata ulazi i nasumični kod koji se čuva samo u našoj bazi, pa se hash ne može pogoditi iz poznatog imena i e-maila. Način izračuna javno je opisan na stranici Povjerenje.
           </p>
         </section>
 

@@ -150,6 +150,22 @@ export default function IssueCertificatePage() {
     URL.revokeObjectURL(url);
   };
 
+  // Šalje zahtjev; ako server prijavi da je isti certifikat već izdat, traži potvrdu i ponavlja s allowDuplicates
+  const postWithDuplicateCheck = async (url: string, payload: Record<string, unknown>) => {
+    const send = (body: Record<string, unknown>) =>
+      fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    let res = await send(payload);
+    let data = await res.json();
+    if (res.status === 409 && data.code === 'DUPLICATE') {
+      if (!window.confirm(`${data.error}\n\nŽelite li ipak izdati novi certifikat?`)) {
+        throw new Error('Izdavanje otkazano: već postoji aktivan certifikat s istim podacima.');
+      }
+      res = await send({ ...payload, allowDuplicates: true });
+      data = await res.json();
+    }
+    return { res, data };
+  };
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setIssuedLinks([]);
@@ -207,20 +223,14 @@ export default function IssueCertificatePage() {
           throw new Error('Nema validnih primatelja za masovno izdavanje.');
         }
 
-        const res = await fetch('/api/certificates/bulk', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ 
-            institution: institutionName, 
-            certificateType: finalCertType, 
-            recipients,
-            metadata: metadataObj,
-            sendEmails: sendEmailBulk,
-            expiresAt: globalExpiresAt || null // Proslijeđujemo i globalni rok ako postoji
-          }),
+        const { res, data } = await postWithDuplicateCheck('/api/certificates/bulk', {
+          institution: institutionName,
+          certificateType: finalCertType,
+          recipients,
+          metadata: metadataObj,
+          sendEmails: sendEmailBulk,
+          expiresAt: globalExpiresAt || null,
         });
-
-        const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Greška pri masovnom izdavanju.');
 
         setIssuedLinks(
@@ -242,22 +252,16 @@ export default function IssueCertificatePage() {
         setCustomFields([]);
         setGlobalExpiresAt('');
       } else {
-        const res = await fetch('/api/certificates/issue', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ 
-            institution: institutionName, 
-            certificateType: finalCertType, 
-            studentName, 
-            studentEmail,
-            identifier,
-            expiresAt: expiresAt || null, // NOVO: Proslijeđujemo rok trajanja
-            sendEmail: sendEmailSingle,
-            metadata: metadataObj
-          }),
+        const { res, data } = await postWithDuplicateCheck('/api/certificates/issue', {
+          institution: institutionName,
+          certificateType: finalCertType,
+          studentName,
+          studentEmail,
+          identifier,
+          expiresAt: expiresAt || null,
+          sendEmail: sendEmailSingle,
+          metadata: metadataObj,
         });
-
-        const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Greška pri izdavanju certifikata.');
 
         if (data.certificateHash) {

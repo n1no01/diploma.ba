@@ -78,7 +78,7 @@ export async function GET(request: Request) {
       `SELECT 
           c.id, c.student_name, c.student_email, c.identifier, c.institution_id,
           i.name AS institution_name, c.certificate_type, c.metadata, 
-          c.certificate_hash, c.tx_hash, c.status, c.expires_at, c.created_at 
+          c.certificate_hash, c.tx_hash, c.status, c.expires_at, c.created_at, c.hash_salt 
        FROM certificates c
        JOIN institutions i ON c.institution_id = i.id
        WHERE LOWER(c.certificate_hash) = LOWER($1)
@@ -103,6 +103,7 @@ export async function GET(request: Request) {
       certificateType: certificate.certificate_type,
       identifier: certificate.identifier,
       metadata: certificate.metadata,
+      salt: certificate.hash_salt,
     });
 
     if (recomputedHash.toLowerCase() !== certHash.toLowerCase()) {
