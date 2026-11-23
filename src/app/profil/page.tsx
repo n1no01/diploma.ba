@@ -375,6 +375,13 @@ export default function ProfilPage() {
           <Message msg={logoMsg} />
         </Card>
 
+        {/* Dizajn certifikata */}
+        <Card title="Dizajn certifikata" subtitle="Boje, okvir, oblici u pozadini i potpis nadležne osobe na PDF certifikatu.">
+          <Link href="/profil/dizajn" className={primaryBtn + ' inline-block'}>
+            Uredi dizajn
+          </Link>
+        </Card>
+
         {/* Web stranica */}
         <Card title="Web stranica" subtitle="Prikazuje se u javnom registru institucija.">
           <form onSubmit={saveWebsite} className="space-y-3">
