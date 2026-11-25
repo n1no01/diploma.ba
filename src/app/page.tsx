@@ -1,7 +1,12 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
+import HeroDemo from './components/landing/HeroDemo';
+import FlowDiagram from './components/landing/FlowDiagram';
+import DesignGallery from './components/landing/DesignGallery';
+import UseCases from './components/landing/UseCases';
+import PressStrip from './components/landing/PressStrip';
 
 interface FAQItem {
   question: string;
@@ -9,7 +14,6 @@ interface FAQItem {
 }
 
 export default function Home() {
-  const [stats, setStats] = useState({ totalCertificates: 0, totalInstitutions: 0 });
   const [copied, setCopied] = useState(false);
 
   const DONATION_ADDRESS = "0xECfD49F28c2437023ED9A1978Eb58D878942f2De";
@@ -19,24 +23,6 @@ export default function Home() {
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
-
-  useEffect(() => {
-    async function fetchStats() {
-      try {
-        const res = await fetch('/api/stats');
-        const data = await res.json();
-        if (data.success) {
-          setStats({
-            totalCertificates: data.totalCertificates,
-            totalInstitutions: data.totalInstitutions,
-          });
-        }
-      } catch (err) {
-        console.error('Neuspješno učitavanje statistike');
-      }
-    }
-    fetchStats();
-  }, []);
 
   const faqData: FAQItem[] = [
     {
@@ -62,6 +48,14 @@ export default function Home() {
     {
       question: 'Koji se podaci čuvaju?',
       answer: 'Ime, e-mail, naziv certifikata i identifikator čuvamo u bazi, a na blockchain ide samo kriptografski otisak. Detalji su u Politici privatnosti.',
+    },
+    {
+      question: 'Mogu li i dalje izdavati papirne certifikate?',
+      answer: 'Da. Uz papirni certifikat možete izdati i digitalni zapis, a na papir staviti QR kod ili kod za provjeru. Možete izdavati i samo digitalne certifikate ili štampati digitalni PDF.',
+    },
+    {
+      question: 'Može li certifikat imati dizajn naše ustanove?',
+      answer: 'Da. Ustanova može podesiti boje, okvir, oblike u pozadini, potpis nadležne osobe i uvodnu rečenicu. Ako ništa ne podesite, koristi se zadani izgled.',
     },
   ];
 
@@ -100,25 +94,11 @@ export default function Home() {
         </Link>
       </div>
 
-      {/* Dinamička Statistika iz Baze */}
-      <section className="grid grid-cols-2 md:grid-cols-4 gap-6 w-full mt-24 py-10 px-8 rounded-3xl bg-white border border-slate-200 backdrop-blur-md text-center shadow-xl">
-        <div>
-          <p className="text-3xl font-extrabold text-blue-600">{stats.totalCertificates}</p>
-          <p className="text-xs text-slate-500 mt-1 uppercase tracking-wider font-semibold">Izdatih certifikata</p>
-        </div>
-        <div>
-          <p className="text-3xl font-extrabold text-blue-600">{stats.totalInstitutions}</p>
-          <p className="text-xs text-slate-500 mt-1 uppercase tracking-wider font-semibold">Registrovanih ustanova</p>
-        </div>
-        <div>
-          <p className="text-3xl font-extrabold text-blue-600">100%</p>
-          <p className="text-xs text-slate-500 mt-1 uppercase tracking-wider font-semibold">Blockchain sigurnost</p>
-        </div>
-        <div>
-          <p className="text-3xl font-extrabold text-blue-600">&lt; 1s</p>
-          <p className="text-xs text-slate-500 mt-1 uppercase tracking-wider font-semibold">Brzina provjere</p>
-        </div>
-      </section>
+      <HeroDemo />
+
+      <PressStrip />
+
+      <FlowDiagram />
 
       {/* Kratki vodič za korisnike */}
       <section id="kako-radi" className="w-full mt-24 text-left scroll-mt-24">
@@ -177,6 +157,10 @@ export default function Home() {
         </li>
         </ul>
       </section>
+
+      <DesignGallery />
+
+      <UseCases />
 
       {/* SEKCIJA ZA DONACIJE */}
       <section className="w-full mt-24 bg-slate-900 text-white py-12 px-8 rounded-3xl border border-slate-800 shadow-xl text-left">

@@ -23,3 +23,60 @@ body {
   background-color: #f8fafc; /* svijetla pozadina (slate-50) */
   color: #0f172a; /* tamni tekst (slate-900) */
 }
+
+/* ===== Landing: animacije (čisti CSS, bez biblioteka) ===== */
+@keyframes demo-scanline {
+  0%, 8% { top: 0; opacity: 0; }
+  10% { opacity: 1; }
+  40% { top: calc(100% - 3px); opacity: 1; }
+  44%, 100% { top: calc(100% - 3px); opacity: 0; }
+}
+@keyframes demo-qrflash {
+  0%, 42% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+  48% { box-shadow: 0 0 0 6px rgba(34, 197, 94, 0.4); }
+  62%, 100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+}
+@keyframes demo-result {
+  0%, 46% { opacity: 0; transform: translateY(14px) scale(0.97); }
+  52%, 90% { opacity: 1; transform: none; }
+  96%, 100% { opacity: 0; transform: translateY(-6px); }
+}
+@keyframes flow-dot {
+  0% { left: -30%; opacity: 0; }
+  10% { opacity: 1; }
+  45% { left: 100%; opacity: 1; }
+  50%, 100% { left: 100%; opacity: 0; }
+}
+@keyframes flow-pop {
+  0%, 100% { transform: scale(1); }
+  8% { transform: scale(1.08); }
+  16% { transform: scale(1); }
+}
+@keyframes gallery-slide {
+  0% { opacity: 0; }
+  4% { opacity: 1; }
+  25% { opacity: 1; }
+  29% { opacity: 0; }
+  100% { opacity: 0; }
+}
+
+.demo-scanbox { animation: demo-qrflash 7s ease-in-out infinite; }
+.demo-scanline { position: absolute; left: 0; right: 0; height: 3px; background: #22c55e; box-shadow: 0 0 10px #22c55e; animation: demo-scanline 7s ease-in-out infinite; }
+.demo-result { animation: demo-result 7s ease-in-out infinite; }
+
+.flow-line { position: relative; overflow: hidden; }
+.flow-dot { position: absolute; top: 0; width: 30%; height: 100%; border-radius: 9999px; background: linear-gradient(90deg, transparent, #2563eb); animation: flow-dot 4.8s ease-in-out infinite; animation-delay: calc(var(--step, 0) * 1.2s); }
+.flow-icon { animation: flow-pop 4.8s ease-in-out infinite; animation-delay: calc(var(--step, 0) * 1.2s); }
+
+.gallery-slide { position: absolute; inset: 0; opacity: 0; animation: gallery-slide 16s ease-in-out infinite both; animation-delay: calc(var(--i, 0) * 4s); }
+.gallery-caption { position: absolute; top: 100%; left: 0; right: 0; padding-top: 0.9rem; text-align: center; }
+
+@media (prefers-reduced-motion: reduce) {
+  .demo-scanbox, .demo-scanline, .flow-dot, .flow-icon { animation: none; }
+  .demo-scanline { display: none; }
+  .demo-result { animation: none; opacity: 1; }
+  .gallery-frame { aspect-ratio: auto !important; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
+  .gallery-slide { position: static; opacity: 1; animation: none; }
+  .gallery-caption { position: static; padding-top: 0.5rem; }
+  .gallery-wrap { padding-bottom: 0 !important; }
+}
