@@ -7,6 +7,7 @@ import FlowDiagram from './components/landing/FlowDiagram';
 import DesignGallery from './components/landing/DesignGallery';
 import UseCases from './components/landing/UseCases';
 import PressStrip from './components/landing/PressStrip';
+import HowToVerify from './components/landing/HowToVerify';
 
 interface FAQItem {
   question: string;
@@ -100,28 +101,7 @@ export default function Home() {
 
       <FlowDiagram />
 
-      {/* Kratki vodič za korisnike */}
-      <section id="kako-radi" className="w-full mt-24 text-left scroll-mt-24">
-        <div className="text-center max-w-2xl mx-auto mb-16">
-          <h2 className="text-2xl md:text-3xl font-bold text-slate-900">Kako provjeriti certifikat u 3 koraka</h2>
-          <p className="text-slate-600 text-sm mt-2">Svaki certifikat ima jedinstveni kod. Nema pretrage po imenu, podaci se vide samo uz taj kod.</p>
-        </div>
-
-        <ol className="grid grid-cols-1 md:grid-cols-3 gap-8 list-none p-0 m-0">
-          <li className="p-6 bg-white rounded-2xl border border-slate-200 shadow-sm">
-            <span className="text-blue-600 font-bold text-lg">01. Otvori link iz maila</span>
-            <p className="text-sm text-slate-600 mt-2">Polaznik dobija verifikacijski link u e-mailu i može ga proslijediti poslodavcu.</p>
-          </li>
-          <li className="p-6 bg-white rounded-2xl border border-slate-200 shadow-sm">
-            <span className="text-blue-600 font-bold text-lg">02. Ili zalijepi kod</span>
-            <p className="text-sm text-slate-600 mt-2">Ako nemaš link, upiši kod certifikata na stranici Provjera. Registracija nije potrebna.</p>
-          </li>
-          <li className="p-6 bg-white rounded-2xl border border-slate-200 shadow-sm">
-            <span className="text-blue-600 font-bold text-lg">03. Odmah vidiš rezultat</span>
-            <p className="text-sm text-slate-600 mt-2">Vidiš ko je izdao certifikat, kome, kada i da li je još važeći. Podaci se uparuju s javnim zapisom na blockchainu.</p>
-          </li>
-        </ol>
-      </section>
+      <HowToVerify />
 
       {/* Feature Grid */}
       <section id="prednosti" className="w-full mt-24 text-left scroll-mt-24">

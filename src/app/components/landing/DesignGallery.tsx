@@ -11,7 +11,6 @@ export default function DesignGallery() {
   return (
     <section id="dizajn" className="w-full mt-24 text-left scroll-mt-24">
       <div className="text-center max-w-2xl mx-auto mb-12">
-        <span className="inline-block text-xs font-semibold uppercase tracking-wider text-blue-700 bg-blue-50 border border-blue-200 px-3.5 py-1 rounded-full">Novo</span>
         <h2 className="text-2xl md:text-3xl font-bold text-slate-900 mt-4">Certifikat u dizajnu vaše ustanove</h2>
         <p className="text-slate-600 text-sm mt-2">Svaka ustanova može prilagoditi izgled svog certifikata. Ako ništa ne podesite, ostaje zadani izgled.</p>
       </div>

@@ -80,3 +80,59 @@ body {
   .gallery-caption { position: static; padding-top: 0.5rem; }
   .gallery-wrap { padding-bottom: 0 !important; }
 }
+
+/* ===== Landing: "Kako provjeriti" (tri scene u jednom prikazu, ciklus 18s) ===== */
+@keyframes how-scene {
+  0% { opacity: 0; transform: translateY(8px); }
+  2.5% { opacity: 1; transform: none; }
+  30.5% { opacity: 1; transform: none; }
+  33.3%, 100% { opacity: 0; transform: translateY(-6px); }
+}
+@keyframes how-active {
+  0%, 33.3% { background: #eff6ff; border-color: #93c5fd; }
+  33.4%, 100% { background: #ffffff; border-color: #e2e8f0; }
+}
+@keyframes how-type {
+  0% { width: 0; }
+  4% { width: 0; animation-timing-function: steps(20, end); }
+  16% { width: 20ch; }
+  100% { width: 20ch; }
+}
+@keyframes how-cursor {
+  0%, 4% { transform: translate(70px, 70px); opacity: 0; }
+  6% { opacity: 1; }
+  16% { transform: translate(0, 0); opacity: 1; }
+  18% { transform: translate(0, 0) scale(0.85); }
+  20% { transform: translate(0, 0) scale(1); }
+  26%, 100% { transform: translate(0, 0); opacity: 0; }
+}
+@keyframes how-press {
+  0%, 16% { transform: none; box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); }
+  18% { transform: scale(0.96); box-shadow: 0 0 0 6px rgba(37, 99, 235, 0.25); }
+  22%, 100% { transform: none; box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); }
+}
+@keyframes how-pop {
+  0%, 8% { opacity: 0; transform: scale(0.9); }
+  12%, 100% { opacity: 1; transform: none; }
+}
+@keyframes how-caret {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+.how-scene { position: absolute; inset: 0; opacity: 0; animation: how-scene 18s ease-in-out infinite both; animation-delay: calc(var(--i, 0) * 6s); }
+.how-step { border: 1px solid #e2e8f0; background: #fff; animation: how-active 18s linear infinite; animation-delay: calc((var(--i, 0) - 3) * 6s); }
+.how-typed { display: inline-block; overflow: hidden; white-space: nowrap; vertical-align: bottom; width: 0; animation: how-type 18s linear infinite both; animation-delay: calc(var(--i, 1) * 6s); }
+.how-caret { display: inline-block; width: 1px; height: 1em; background: #2563eb; vertical-align: -0.15em; animation: how-caret 0.9s steps(1) infinite; }
+.how-cursor { position: absolute; left: 96px; bottom: 2px; animation: how-cursor 18s ease-in-out infinite both; animation-delay: 0s; pointer-events: none; }
+.how-press { animation: how-press 18s ease-in-out infinite both; animation-delay: 0s; }
+.how-result-pop { animation: how-pop 18s ease-out infinite both; animation-delay: 12s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .how-stage { height: auto !important; display: grid; gap: 1rem; }
+  .how-scene { position: static; opacity: 1; animation: none; }
+  .how-step { animation: none; }
+  .how-typed { animation: none; width: auto; }
+  .how-caret, .how-cursor { display: none; }
+  .how-press, .how-result-pop { animation: none; opacity: 1; }
+}

@@ -29,13 +29,13 @@ export default function Navbar() {
             Provjera Certifikata
           </Link>
 
-          {/* Javni registar institucija - dostupan svima */}
+          {/* Javni registar institucija - dostupan svima
           <Link
             href="/institucije"
             className={`transition ${isActive('/institucije') ? 'text-blue-600 font-semibold' : 'text-slate-600 hover:text-slate-900'}`}
           >
             Institucije
-          </Link>
+          </Link> */}
 
           {/* Prikazuj dodatne informativne linkove SAMO ako KORISNIK NIJE PRIJAVLJEN */}
           {!isAuthenticated && (
