@@ -53,7 +53,7 @@ export default function PrivacyPolicyPage() {
         <section className="space-y-4">
           <h2 className="text-xl font-bold text-slate-900">5. Vaša prava</h2>
           <p className="text-sm leading-relaxed text-slate-600">
-            Korisnici i institucije imaju pravo zatražiti uvid, ispravku ili brisanje svojih ličnih podataka, kao i opoziv izdatih certifikata u skladu s važećim propisima o zaštiti ličnih podataka. Za sva pitanja ili zahtjeve, možete nas kontaktirati putem emaila: info@diploma.ba.
+            Korisnici i institucije imaju pravo zatražiti uvid, ispravku ili brisanje svojih ličnih podataka, kao i opoziv izdatih certifikata u skladu s važećim propisima o zaštiti ličnih podataka. Ustanova može sama trajno obrisati nalog i podatke polaznika u sekciji Profil. Za sva pitanja ili zahtjeve, možete nas kontaktirati putem emaila: info@diploma.ba.
           </p>
         </section>
 

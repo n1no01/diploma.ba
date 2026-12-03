@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
 import { Pool } from 'pg';
+import { autoApproveEnabled, emailMatchesWebsite } from '@/app/lib/domainMatch';
+import { notifyAdminPending, sendApprovedEmail } from '@/app/lib/institutionMail';
 
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
@@ -21,7 +23,7 @@ export async function POST(request: Request) {
 
     // Pronalazimo korisnika po emailu i provjeravamo kod
     const result = await client.query(
-      'SELECT id, verification_token, email_verified, verification_locked_until FROM institutions WHERE email = $1',
+      'SELECT id, name, website, is_approved, verification_token, email_verified, verification_locked_until FROM institutions WHERE email = $1',
       [email]
     );
 
@@ -76,11 +78,41 @@ export async function POST(request: Request) {
       [email]
     );
 
+    // Automatska verifikacija: e-mail je na domeni web stranice ustanove (i nije besplatni e-mail servis).
+    // Sve ostale ustanove ostaju neodobrene dok ih admin ručno ne verifikuje.
+    const autoApproved =
+      !institution.is_approved && autoApproveEnabled() && emailMatchesWebsite(email, institution.website);
+
+    if (autoApproved) {
+      await client.query('UPDATE institutions SET is_approved = TRUE WHERE id = $1', [institution.id]);
+    }
+
     client.release();
+
+    // Slanje maila ne smije srušiti odgovor: verifikacija je već upisana
+    if (autoApproved) {
+      try {
+        await sendApprovedEmail(institution.name, email);
+      } catch (mailError) {
+        console.error('Slanje maila o odobrenju nije uspjelo:', mailError);
+      }
+    } else if (!institution.is_approved) {
+      const reason = institution.website
+        ? 'E-mail nije na domeni web stranice ili je besplatni e-mail servis.'
+        : 'Web stranica nije unesena.';
+      try {
+        await notifyAdminPending(institution.name, email, institution.website, reason);
+      } catch (mailError) {
+        console.error('Obavijest adminu nije poslana:', mailError);
+      }
+    }
 
     return NextResponse.json({
       success: true,
-      message: 'Email uspješno verifikovan! Vaš račun sada čeka odobrenje administratora.',
+      autoApproved,
+      message: autoApproved
+        ? 'Email je potvrđen, a ustanova je verifikovana. Možete se prijaviti i izdavati certifikate.'
+        : 'Email uspješno verifikovan! Račun čeka ručnu verifikaciju administratora.',
     });
 
   } catch (error: unknown) {

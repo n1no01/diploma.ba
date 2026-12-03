@@ -2,6 +2,7 @@
 
 import { useEffect, useState, FormEvent, ChangeEvent } from 'react';
 import Link from 'next/link';
+import { signOut } from 'next-auth/react';
 import { COMPANY, TERMS_VERSION } from '@/app/lib/legal';
 
 interface Account {
@@ -55,6 +56,13 @@ export default function ProfilPage() {
   const [acc, setAcc] = useState<Account | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
+
+  // Brisanje naloga
+  const [delOpen, setDelOpen] = useState(false);
+  const [delPassword, setDelPassword] = useState('');
+  const [delEmail, setDelEmail] = useState('');
+  const [delBusy, setDelBusy] = useState(false);
+  const [delMsg, setDelMsg] = useState<Msg>(null);
 
   // Logo
   const [logoBusy, setLogoBusy] = useState(false);
@@ -268,6 +276,26 @@ export default function ProfilPage() {
       setTfBusy(false);
     }
   };
+
+  async function deleteAccount(e: FormEvent) {
+    e.preventDefault();
+    if (!acc) return;
+    setDelBusy(true);
+    setDelMsg(null);
+    try {
+      const res = await fetch('/api/institution/delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: delPassword, confirmEmail: delEmail }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Brisanje nije uspjelo.');
+      await signOut({ callbackUrl: '/' });
+    } catch (err: unknown) {
+      setDelMsg({ type: 'err', text: err instanceof Error ? err.message : 'Brisanje nije uspjelo.' });
+      setDelBusy(false);
+    }
+  }
 
   if (loading) {
     return <main className="min-h-[60vh] flex items-center justify-center text-slate-500 text-sm">Učitavanje...</main>;
@@ -627,16 +655,49 @@ export default function ProfilPage() {
           </div>
 
           <div className="mt-5 border-t border-slate-100 pt-5">
-            <p className="text-xs text-slate-500 leading-relaxed">
-              Želite zatvoriti nalog ili obrisati podatke polaznika?{' '}
-              <a
-                href={`mailto:${COMPANY.email}?subject=${encodeURIComponent('Zahtjev za zatvaranje naloga / brisanje podataka')}&body=${encodeURIComponent('Nalog: ' + acc.email)}`}
-                className="text-blue-600 hover:underline font-semibold"
-              >
-                Pošaljite zahtjev
-              </a>
-              . Prije toga izvezite svoje podatke.
+            <p className="text-sm font-semibold text-rose-700">Brisanje naloga</p>
+            <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+              Trajno briše nalog ustanove i sve podatke polaznika iz naše baze. Nakon toga se certifikati više ne mogu provjeriti
+              niti prikazati. Otisci na blockchainu ostaju jer se ne mogu obrisati, ali se bez podataka iz baze ne mogu povezati s
+              certifikatima. Ovo se ne može poništiti, zato prvo izvezite podatke iznad.
             </p>
+            {!delOpen ? (
+              <button
+                type="button"
+                onClick={() => setDelOpen(true)}
+                className="mt-3 px-5 py-2.5 rounded-xl font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-sm transition cursor-pointer"
+              >
+                Obriši nalog
+              </button>
+            ) : (
+              <form onSubmit={deleteAccount} className="mt-4 space-y-3 border border-rose-200 bg-rose-50/40 p-4 rounded-2xl">
+                <label className={labelCls}>Upišite e-mail adresu naloga ({acc.email}) za potvrdu</label>
+                <input type="email" value={delEmail} onChange={(e) => setDelEmail(e.target.value)} placeholder={acc.email} required className={inputCls} />
+                {!acc.isGoogleAccount && (
+                  <>
+                    <label className={labelCls}>Lozinka</label>
+                    <input type="password" value={delPassword} onChange={(e) => setDelPassword(e.target.value)} placeholder="••••••••" required className={inputCls} />
+                  </>
+                )}
+                <div className="flex gap-3">
+                  <button
+                    type="submit"
+                    disabled={delBusy}
+                    className="px-5 py-2.5 rounded-xl font-semibold bg-rose-600 hover:bg-rose-700 text-white text-sm transition cursor-pointer disabled:opacity-50"
+                  >
+                    {delBusy ? 'Brisanje...' : 'Trajno obriši nalog'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setDelOpen(false); setDelEmail(''); setDelPassword(''); setDelMsg(null); }}
+                    className={secondaryBtn}
+                  >
+                    Odustani
+                  </button>
+                </div>
+                <Message msg={delMsg} />
+              </form>
+            )}
           </div>
         </Card>
       </div>

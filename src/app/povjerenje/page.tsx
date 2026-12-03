@@ -178,7 +178,7 @@ export default function PovjerenjePage() {
             akreditovana niti da je sadržaj certifikata istinit.
           </li>
           <li>
-            Odobravanje ustanova je ručno i zasniva se na dostavljenim podacima. Ne zamjenjuje pravnu provjeru ustanove.
+            Ustanova se verifikuje automatski kada je e-mail adresa na domeni njene web stranice. Sve ostale ustanove verifikuje administrator ručno, na osnovu dostavljenih podataka. Nijedan način ne zamjenjuje pravnu provjeru ustanove.
           </li>
           <li>
             Zapis na blockchainu se ne može obrisati. Greške se ispravljaju opozivom i novim izdavanjem, a opoziv je trajan.

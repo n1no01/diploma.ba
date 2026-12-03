@@ -13,7 +13,8 @@ export default function RegisterPage() {
   const [acceptTerms, setAcceptTerms] = useState(false);
   
   // Nova stanja za verifikacioni korak
-  const [step, setStep] = useState<'register' | 'verify'>('register');
+  const [step, setStep] = useState<'register' | 'verify' | 'done'>('register');
+  const [autoApproved, setAutoApproved] = useState(false);
   const [verificationCode, setVerificationCode] = useState('');
   
   const [loading, setLoading] = useState(false);
@@ -62,8 +63,10 @@ export default function RegisterPage() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Greška pri verifikaciji.');
 
-      // Uspješno verifikovano, preusmjeravamo na login ili stranicu sa obavještenjem da čeka admin odobrenje
-      router.push('/login?verified=true');
+      // Pokazujemo je li ustanova odmah verifikovana ili čeka ručnu provjeru
+      setAutoApproved(!!data.autoApproved);
+      setMessage(data.message || '');
+      setStep('done');
     } catch (err: any) {
       setError(err.message || 'Neispravan verifikacioni kod.');
     } finally {
@@ -78,12 +81,14 @@ export default function RegisterPage() {
         {/* Header */}
         <div className="text-center mb-8">
           <h1 className="text-2xl font-bold text-slate-900 tracking-tight mt-2">
-            {step === 'register' ? 'Registracija' : 'Verifikacija Emaila'}
+            {step === 'register' ? 'Registracija' : step === 'verify' ? 'Verifikacija Emaila' : autoApproved ? 'Ustanova je verifikovana' : 'Email je potvrđen'}
           </h1>
           <p className="text-slate-500 text-xs mt-1">
             {step === 'register' 
               ? 'Kreirajte račun za izdavanje certifikata' 
-              : `Unesite kod poslan na ${email}`}
+              : step === 'verify'
+              ? `Unesite kod poslan na ${email}`
+              : ' '}
           </p>
         </div>
 
@@ -120,7 +125,7 @@ export default function RegisterPage() {
 
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">
-                Web stranica <span className="text-slate-400 font-normal lowercase">(opcionalno)</span>
+                Web stranica <span className="text-slate-400 font-normal lowercase">(preporučeno)</span>
               </label>
               <input
                 type="text"
@@ -129,6 +134,9 @@ export default function RegisterPage() {
                 placeholder="https://domena.ba"
                 className="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 placeholder:text-slate-400 text-sm focus:outline-none focus:border-blue-600 focus:bg-white transition"
               />
+              <p className="text-[11px] text-slate-400 mt-1.5 leading-relaxed">
+                Ako je e-mail na domeni vaše web stranice (npr. info@domena.ba), ustanova se verifikuje odmah. Inače račun ručno pregleda administrator.
+              </p>
             </div>
 
             <div>
@@ -180,7 +188,7 @@ export default function RegisterPage() {
               {loading ? 'Slanje koda...' : 'Nastavi i pošalji kod'}
             </button>
           </form>
-        ) : (
+        ) : step === 'verify' ? (
           /* KORAK 2: Unos 6-cifrenog koda */
           <form onSubmit={handleVerify} className="space-y-4">
             {message && (
@@ -218,6 +226,20 @@ export default function RegisterPage() {
               {loading ? 'Provjera...' : 'Potvrdi email'}
             </button>
           </form>
+        ) : (
+          /* KORAK 3: Rezultat verifikacije */
+          <div className="space-y-4 text-center">
+            <p className={`text-xs p-3 rounded-xl border font-medium ${autoApproved ? 'text-emerald-600 bg-emerald-50 border-emerald-200' : 'text-amber-800 bg-amber-50 border-amber-200'}`}>
+              {message}
+            </p>
+            <button
+              type="button"
+              onClick={() => router.push('/login')}
+              className="w-full py-3.5 rounded-xl font-semibold bg-blue-600 hover:bg-blue-700 text-white text-sm transition shadow-md shadow-blue-600/20 cursor-pointer"
+            >
+              Prijavite se
+            </button>
+          </div>
         )}
 
         {/* Footer Link */}

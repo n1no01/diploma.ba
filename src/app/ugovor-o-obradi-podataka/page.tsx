@@ -154,6 +154,10 @@ export default function UgovorOObradiPage() {
             Voditelj u svakom trenutku može izvesti sve svoje podatke (CSV ili JSON) iz sekcije Profil, i to prije zatvaranja naloga.
           </li>
           <li>
+            Voditelj može sam trajno obrisati nalog u sekciji Profil. Tada se nalog i svi podaci polaznika odmah brišu iz baze, a
+            hash na blockchainu ostaje jer se ne može obrisati.
+          </li>
+          <li>
             Nakon zatvaranja naloga ili na pisani zahtjev izvršilac briše podatke polaznika iz baze u roku od 90 dana, osim ako zakon
             zahtijeva drugačije. Sigurnosne kopije se brišu u okviru redovnog ciklusa.
           </li>
