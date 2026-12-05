@@ -417,7 +417,7 @@ export default function DocsPage() {
         <section className="space-y-4">
           <H2 id="brzi-pocetak">Brzi početak</H2>
           <ol className="list-decimal list-inside text-sm space-y-2 text-slate-600 pl-2 leading-relaxed">
-            <li>Registrujte ustanovu. Ako je e-mail na domeni vaše web stranice, nalog se verifikuje odmah, a inače ga ručno odobrava administrator.</li>
+            <li>Registrujte ustanovu. Nalog ručno odobrava administrator, a do tada se ne mogu izdavati certifikati.</li>
             <li>
               Otvorite <Link href="/profil" className="text-blue-600 hover:underline">Profil</Link>, sekcija <strong className="text-slate-900">API pristup</strong>, i kliknite na generisanje ključa. Ključ se prikaže <strong className="text-slate-900">samo jednom</strong>, pa ga odmah kopirajte.
             </li>

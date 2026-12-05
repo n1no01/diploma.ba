@@ -14,7 +14,6 @@ export default function RegisterPage() {
   
   // Nova stanja za verifikacioni korak
   const [step, setStep] = useState<'register' | 'verify' | 'done'>('register');
-  const [autoApproved, setAutoApproved] = useState(false);
   const [verificationCode, setVerificationCode] = useState('');
   
   const [loading, setLoading] = useState(false);
@@ -63,8 +62,6 @@ export default function RegisterPage() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Greška pri verifikaciji.');
 
-      // Pokazujemo je li ustanova odmah verifikovana ili čeka ručnu provjeru
-      setAutoApproved(!!data.autoApproved);
       setMessage(data.message || '');
       setStep('done');
     } catch (err: any) {
@@ -81,7 +78,7 @@ export default function RegisterPage() {
         {/* Header */}
         <div className="text-center mb-8">
           <h1 className="text-2xl font-bold text-slate-900 tracking-tight mt-2">
-            {step === 'register' ? 'Registracija' : step === 'verify' ? 'Verifikacija Emaila' : autoApproved ? 'Ustanova je verifikovana' : 'Email je potvrđen'}
+            {step === 'register' ? 'Registracija' : step === 'verify' ? 'Verifikacija Emaila' : 'Email je potvrđen'}
           </h1>
           <p className="text-slate-500 text-xs mt-1">
             {step === 'register' 
@@ -135,7 +132,7 @@ export default function RegisterPage() {
                 className="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 placeholder:text-slate-400 text-sm focus:outline-none focus:border-blue-600 focus:bg-white transition"
               />
               <p className="text-[11px] text-slate-400 mt-1.5 leading-relaxed">
-                Ako je e-mail na domeni vaše web stranice (npr. info@domena.ba), ustanova se verifikuje odmah. Inače račun ručno pregleda administrator.
+                Svaku ustanovu ručno provjerava administrator prije nego što može izdavati certifikate. Web stranica ubrzava provjeru.
               </p>
             </div>
 
@@ -229,7 +226,7 @@ export default function RegisterPage() {
         ) : (
           /* KORAK 3: Rezultat verifikacije */
           <div className="space-y-4 text-center">
-            <p className={`text-xs p-3 rounded-xl border font-medium ${autoApproved ? 'text-emerald-600 bg-emerald-50 border-emerald-200' : 'text-amber-800 bg-amber-50 border-amber-200'}`}>
+            <p className={`text-xs p-3 rounded-xl border font-medium text-amber-800 bg-amber-50 border-amber-200`}>
               {message}
             </p>
             <button

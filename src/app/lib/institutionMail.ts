@@ -5,24 +5,7 @@ const resend = new Resend(process.env.RESEND_API_KEY);
 const escapeHtml = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-export async function sendApprovedEmail(name: string, email: string) {
-  await resend.emails.send({
-    from: 'Diploma.ba <noreply@diploma.ba>',
-    to: email,
-    subject: 'Vaš račun je odobren - Diploma.ba',
-    html: `
-      <div style="font-family: Arial, sans-serif; padding: 20px; max-width: 600px; margin: 0 auto; background-color: #f9fafb; border-radius: 8px;">
-        <h2 style="color: #111827;">Dobrodošli, ${escapeHtml(name)}!</h2>
-        <p style="color: #374151; font-size: 16px;">Vaša ustanova je verifikovana jer je e-mail adresa na domeni vaše web stranice. Nalog je spreman za izdavanje certifikata.</p>
-        <div style="margin: 25px 0;">
-          <a href="https://diploma.ba/login" style="background-color: #2563eb; color: #ffffff; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold; display: inline-block;">Prijavite se na portal</a>
-        </div>
-      </div>
-    `,
-  });
-}
-
-// Obavijest adminu samo kad je potrebna ručna verifikacija. Ništa se ne šalje ako ADMIN_NOTIFY_EMAIL nije postavljen.
+// Obavijest adminu o novoj ustanovi koja čeka ručnu verifikaciju. Ništa se ne šalje ako ADMIN_NOTIFY_EMAIL nije postavljen.
 export async function notifyAdminPending(name: string, email: string, website: string | null, reason: string) {
   const to = process.env.ADMIN_NOTIFY_EMAIL;
   if (!to) return;

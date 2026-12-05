@@ -56,7 +56,7 @@ export default function UsloviKoristenjaPage() {
       <Section id="korisnici" title="2. Ko može koristiti platformu">
         <UL>
           <li>
-            <B>Ustanove</B> koje izdaju certifikate. Potreban je nalog koji je verifikovan, automatski (e-mail na domeni web stranice ustanove) ili ručno od strane našeg administratora. Verifikacija ne znači da smo
+            <B>Ustanove</B> koje izdaju certifikate. Potreban je nalog koji je ručno verifikovao naš administrator. Verifikacija ne znači da smo
             pravno provjerili ustanovu niti jamčimo za nju.
           </li>
           <li>

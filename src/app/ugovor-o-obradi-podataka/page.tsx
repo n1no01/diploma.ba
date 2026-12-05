@@ -41,7 +41,7 @@ export default function UgovorOObradiPage() {
         'Podatke obrađujemo samo po uputama ustanove (forma, CSV, API) i ne koristimo ih u druge svrhe.',
         'Na blockchain ide samo kriptografski otisak, ne čitljivi lični podaci.',
         'Navodimo koje treće strane koristimo (podobrađivači) i obavještavamo o promjenama.',
-        'O povredi podataka obavještavamo bez nepotrebnog odlaganja, a najkasnije u roku od 72 sata od saznanja.',
+        'O povredi podataka obavještavamo ustanovu bez nepotrebnog odlaganja, u pravilu u roku od 48 sati od saznanja, da bi ona stigla ispuniti vlastite obaveze.',
         'Ustanova u svakom trenutku može izvesti sve svoje podatke iz profila.',
       ]}
     >
@@ -133,18 +133,24 @@ export default function UgovorOObradiPage() {
           </li>
           <li>
             Kriptografski otisak (hash) upisan na blockchain ne može se izmijeniti ni obrisati. Iz njega se ne mogu direktno pročitati
-            lični podaci. Kod novijih certifikata u izračun ulazi i nasumični kod (salt) koji se čuva samo u bazi podataka, pa se hash
-            ne može ponovo izračunati samo iz poznatog imena i e-maila. Kod starijih certifikata, izdatih bez salta, hash je moguće ponovo
-            izračunati ko god zna tačne ulazne podatke. Voditelj je upoznat s tom činjenicom.
+            lični podaci. U izračun hasha svakog certifikata ulazi i nasumični kod (salt) koji se čuva samo u bazi podataka, pa se hash
+            ne može ponovo izračunati samo iz poznatog imena i e-maila. Hash ipak ne smatramo anonimnim: dok postoje podaci i salt u
+            bazi, može se povezati s osobom. Nakon brisanja podataka i salta iz baze hash se više ne može povezati ni s kim. Voditelj
+            je upoznat s tom činjenicom.
+          </li>
+          <li>
+            Izvršilac pomaže voditelju, u razumnoj mjeri, pri procjeni uticaja na zaštitu podataka i konsultacijama s nadležnim organom,
+            ako su potrebne.
           </li>
         </UL>
       </Section>
 
       <Section id="povrede" title="9. Povreda podataka">
         <P>
-          Izvršilac obavještava voditelja bez nepotrebnog odlaganja, a najkasnije u roku od 72 sata od saznanja o povredi ličnih
-          podataka, i dostavlja informacije potrebne da voditelj ispuni svoje obaveze (priroda povrede, kategorije podataka,
-          vjerovatne posljedice, poduzete mjere).
+          Izvršilac obavještava voditelja bez nepotrebnog odlaganja, u pravilu u roku od 48 sati od saznanja o povredi ličnih
+          podataka, ne čekajući da se utvrde sve pojedinosti. Voditelj tako ima dovoljno vremena da ispuni vlastite zakonske obaveze,
+          uključujući prijavu nadležnom organu i obavještavanje polaznika, gdje je to potrebno. Izvršilac dostavlja informacije
+          potrebne za to (priroda povrede, kategorije podataka, vjerovatne posljedice, poduzete mjere) i dopunjuje ih čim ih sazna.
         </P>
       </Section>
 
@@ -158,7 +164,7 @@ export default function UgovorOObradiPage() {
             hash na blockchainu ostaje jer se ne može obrisati.
           </li>
           <li>
-            Nakon zatvaranja naloga ili na pisani zahtjev izvršilac briše podatke polaznika iz baze u roku od 90 dana, osim ako zakon
+            Nakon zatvaranja naloga ili na pisani zahtjev izvršilac briše podatke polaznika (uključujući salt) iz baze u roku od 90 dana, osim ako zakon
             zahtijeva drugačije. Sigurnosne kopije se brišu u okviru redovnog ciklusa.
           </li>
           <li>

@@ -7,8 +7,8 @@
 // Verzija pravnih dokumenata. Kad se uslovi ili ugovor o obradi bitno promijene:
 //   1) promijenite ovu vrijednost (npr. '2027-03-01'),
 //   2) sve ustanove će pri sljedećoj prijavi morati ponovo prihvatiti dokumente.
-export const TERMS_VERSION = '2026-11-18';
-export const LEGAL_UPDATED_TEXT = 'Novembar 2026.';
+export const TERMS_VERSION = '2026-12-04';
+export const LEGAL_UPDATED_TEXT = 'Decembar 2026.';
 
 export const COMPANY = {
   name: 'Nino Herenda, fizičko lice (nosilac projekta diploma.ba)',

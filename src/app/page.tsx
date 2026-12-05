@@ -28,7 +28,7 @@ export default function Home() {
   const faqData: FAQItem[] = [
     {
       question: 'Ko može izdavati certifikate?',
-      answer: 'Samo verifikovane ustanove, škole i centri za obuku mogu izdavati dokumente. Verifikacija je automatska kada je e-mail na domeni web stranice ustanove, a inače je ručno provjerava administrator.',
+      answer: 'Samo verifikovane ustanove, škole i centri za obuku mogu izdavati dokumente. Svaku ustanovu ručno provjerava administrator prije nego što dobije pravo izdavanja.',
     },
     {
       question: 'Da li je potrebna kriptovaluta za korištenje?',

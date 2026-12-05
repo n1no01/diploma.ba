@@ -1,5 +1,5 @@
-// Automatska verifikacija ustanove: e-mail adresa mora biti na istoj domeni kao web stranica ustanove.
-// Dokazuje da ustanova kontroliše sandučić na toj domeni, ne da je pravno ovlaštena (vidi stranicu Povjerenje).
+// Pomoćna provjera za administratora: da li je e-mail na domeni web stranice ustanove.
+// NE koristi se za automatsko odobravanje (sandučić na domeni može imati i student ili zaposleni).
 
 const FREE_MAIL = new Set([
   'gmail.com', 'googlemail.com', 'yahoo.com', 'ymail.com', 'outlook.com', 'hotmail.com', 'live.com', 'msn.com',
@@ -34,9 +34,4 @@ export function emailMatchesWebsite(email: string, website: string | null | unde
   if (FREE_MAIL.has(mailHost) || FREE_MAIL.has(siteHost)) return false;
 
   return mailHost === siteHost || mailHost.endsWith(`.${siteHost}`);
-}
-
-// Automatsko odobravanje se može isključiti postavljanjem AUTO_APPROVE_DOMAIN=off.
-export function autoApproveEnabled(): boolean {
-  return (process.env.AUTO_APPROVE_DOMAIN || '').toLowerCase() !== 'off';
 }
