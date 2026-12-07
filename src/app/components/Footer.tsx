@@ -8,6 +8,7 @@ const columns: { title: string; links: { href: string; label: string }[] }[] = [
       { href: '/izdavanje', label: 'Za institucije' },
       { href: '/institucije', label: 'Registar institucija' },
       { href: '/docs', label: 'Dokumentacija' },
+      { href: '/blog', label: 'Blog' },
     ],
   },
   {

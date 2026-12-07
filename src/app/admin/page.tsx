@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import Link from 'next/link';
 
 interface Institution {
   id: number;
@@ -103,6 +104,12 @@ export default function AdminDashboard() {
           <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight mt-2">Admin Dashboard</h1>
           <p className="text-slate-500 text-sm mt-1">Upravljajte pristupom ustanovama i nadgledajte izdate certifikate na Base mreži.</p>
         </div>
+        <Link
+          href="/admin/blog"
+          className="px-5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 hover:border-slate-300 transition"
+        >
+          Blog
+        </Link>
       </div>
 
       {/* KPI Kartice (Statistika) */}
