@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { Pool } from 'pg';
 import { renderCertificatePdf } from '@/app/lib/certificatePdf';
-import { sanitizeDesign } from '@/app/lib/certificateDesign.server';
+import { pickDesign } from '@/app/lib/certificateDesign.server';
 
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
@@ -47,7 +47,8 @@ export async function GET(
         txHash: cert.tx_hash,
         verifyUrl,
       },
-      sanitizeDesign(cert.certificate_design)
+      // Poseban dizajn za program (vrstu certifikata) ako postoji, inače zadani dizajn ustanove
+      pickDesign(cert.certificate_design, cert.certificate_type)
     );
 
     return new NextResponse(new Uint8Array(pdfBuffer), {

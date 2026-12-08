@@ -2,7 +2,18 @@ import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { Pool } from 'pg';
 import { authOptions } from '@/app/api/auth/[...nextauth]/route';
-import { sanitizeDesign } from '@/app/lib/certificateDesign.server';
+import {
+  DEFAULT_DESIGN,
+  MAX_PROGRAM_DESIGNS,
+  MAX_PROGRAM_NAME,
+  normalizeProgramName,
+} from '@/app/lib/certificateDesign';
+import {
+  findProgramKey,
+  parseDesignSet,
+  sanitizeDesign,
+  serializeDesignSet,
+} from '@/app/lib/certificateDesign.server';
 import { consumeRateLimit } from '@/app/lib/rateLimit';
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
@@ -12,22 +23,53 @@ async function getEmail(): Promise<string | null> {
   return session?.user?.email ?? null;
 }
 
-// Trenutni dizajn ustanove (potpun, sa zadanim vrijednostima gdje ništa nije podešeno)
-export async function GET() {
+function programFrom(value: unknown): string {
+  return typeof value === 'string' ? normalizeProgramName(value) : '';
+}
+
+// GET                  -> zadani dizajn + popis programa s posebnim dizajnom + prijedlozi (programi koje je ustanova već izdavala)
+// GET ?program=Naziv   -> dizajn za taj program (ako ga nema, zadani dizajn kao polazište, isCustom = false)
+export async function GET(req: Request) {
   const email = await getEmail();
   if (!email) return NextResponse.json({ error: 'Neautorizovan pristup.' }, { status: 401 });
 
   const result = await pool.query(
-    'SELECT certificate_design FROM institutions WHERE LOWER(email) = LOWER($1)',
+    'SELECT id, certificate_design FROM institutions WHERE LOWER(email) = LOWER($1)',
     [email]
   );
   if (result.rows.length === 0) return NextResponse.json({ error: 'Institucija nije pronađena.' }, { status: 404 });
 
   const raw = result.rows[0].certificate_design;
-  return NextResponse.json({ design: sanitizeDesign(raw), isCustom: !!raw }, { headers: { 'Cache-Control': 'no-store' } });
+  const set = parseDesignSet(raw);
+  const headers = { 'Cache-Control': 'no-store' };
+
+  const program = programFrom(new URL(req.url).searchParams.get('program'));
+  if (program) {
+    const key = findProgramKey(set, program);
+    return NextResponse.json(
+      { design: key ? set.programs[key] : set.default, isCustom: !!key, program: key ?? program },
+      { headers }
+    );
+  }
+
+  const issued = await pool.query(
+    `SELECT DISTINCT certificate_type FROM certificates
+     WHERE institution_id = $1 AND certificate_type IS NOT NULL AND certificate_type <> ''
+     ORDER BY certificate_type LIMIT 100`,
+    [result.rows[0].id]
+  );
+  const programs = Object.keys(set.programs).sort((a, b) => a.localeCompare(b, 'bs'));
+  const suggested = issued.rows
+    .map((r) => String(r.certificate_type))
+    .filter((t) => !findProgramKey(set, t));
+
+  return NextResponse.json(
+    { design: set.default, isCustom: !!raw, programs, suggested, maxPrograms: MAX_PROGRAM_DESIGNS },
+    { headers }
+  );
 }
 
-// Snimanje dizajna
+// Snimanje dizajna: { design } za zadani dizajn ili { program, design } za poseban dizajn programa
 export async function PUT(req: Request) {
   const email = await getEmail();
   if (!email) return NextResponse.json({ error: 'Neautorizovan pristup.' }, { status: 401 });
@@ -35,7 +77,7 @@ export async function PUT(req: Request) {
     return NextResponse.json({ error: 'Previše pokušaja. Pokušajte kasnije.' }, { status: 429 });
   }
 
-  let body: { design?: unknown };
+  let body: { design?: unknown; program?: unknown };
   try {
     body = await req.json();
   } catch {
@@ -43,20 +85,71 @@ export async function PUT(req: Request) {
   }
 
   const design = sanitizeDesign(body.design);
-  const result = await pool.query(
-    'UPDATE institutions SET certificate_design = $1 WHERE LOWER(email) = LOWER($2) RETURNING id',
-    [JSON.stringify(design), email]
-  );
-  if (result.rowCount === 0) return NextResponse.json({ error: 'Institucija nije pronađena.' }, { status: 404 });
+  const program = programFrom(body.program);
+  if (body.program !== undefined && body.program !== null && body.program !== '' && !program) {
+    return NextResponse.json({ error: `Naziv programa je obavezan (do ${MAX_PROGRAM_NAME} znakova).` }, { status: 400 });
+  }
 
-  return NextResponse.json({ success: true, design });
+  const current = await pool.query(
+    'SELECT id, certificate_design FROM institutions WHERE LOWER(email) = LOWER($1)',
+    [email]
+  );
+  if (current.rows.length === 0) return NextResponse.json({ error: 'Institucija nije pronađena.' }, { status: 404 });
+
+  const raw = current.rows[0].certificate_design;
+  const set = parseDesignSet(raw);
+  let hasDefault = !!raw;
+
+  if (program) {
+    const key = findProgramKey(set, program);
+    if (!key && Object.keys(set.programs).length >= MAX_PROGRAM_DESIGNS) {
+      return NextResponse.json(
+        { error: `Najviše ${MAX_PROGRAM_DESIGNS} posebnih dizajna po programu. Uklonite neki da dodate novi.` },
+        { status: 400 }
+      );
+    }
+    set.programs[key ?? program] = design;
+  } else {
+    set.default = design;
+    hasDefault = true;
+  }
+
+  await pool.query('UPDATE institutions SET certificate_design = $1 WHERE id = $2', [
+    serializeDesignSet(set, hasDefault),
+    current.rows[0].id,
+  ]);
+
+  return NextResponse.json({ success: true, design, program: program || null });
 }
 
-// Povratak na zadani izgled
-export async function DELETE() {
+// DELETE ?program=Naziv -> program se vraća na zadani dizajn; bez parametra -> briše se zadani dizajn
+// (posebni dizajni po programu ostaju).
+export async function DELETE(req: Request) {
   const email = await getEmail();
   if (!email) return NextResponse.json({ error: 'Neautorizovan pristup.' }, { status: 401 });
 
-  await pool.query('UPDATE institutions SET certificate_design = NULL WHERE LOWER(email) = LOWER($1)', [email]);
+  const current = await pool.query(
+    'SELECT id, certificate_design FROM institutions WHERE LOWER(email) = LOWER($1)',
+    [email]
+  );
+  if (current.rows.length === 0) return NextResponse.json({ error: 'Institucija nije pronađena.' }, { status: 404 });
+
+  const raw = current.rows[0].certificate_design;
+  const set = parseDesignSet(raw);
+  const program = programFrom(new URL(req.url).searchParams.get('program'));
+  let hasDefault = !!raw;
+
+  if (program) {
+    const key = findProgramKey(set, program);
+    if (key) delete set.programs[key];
+  } else {
+    set.default = { ...DEFAULT_DESIGN };
+    hasDefault = false;
+  }
+
+  await pool.query('UPDATE institutions SET certificate_design = $1 WHERE id = $2', [
+    serializeDesignSet(set, hasDefault),
+    current.rows[0].id,
+  ]);
   return NextResponse.json({ success: true });
 }

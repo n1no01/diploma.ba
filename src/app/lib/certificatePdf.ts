@@ -107,6 +107,60 @@ function drawShapes(doc: PDFKit.PDFDocument, d: CertificateDesign, w: number, h:
   doc.restore();
 }
 
+// Raspored elemenata. Pejzaž ima ISTE vrijednosti kao prije uvođenja formata, pa se postojeći izgled ne mijenja.
+function layoutFor(portrait: boolean, w: number) {
+  if (!portrait) {
+    return {
+      startY: 55,
+      noLogoGap: 25,
+      afterLogo: 70,
+      afterInstitution: 45,
+      afterTitle: 65,
+      afterIntro: 28,
+      bottomY: 410,
+      infoWidth: undefined as number | undefined,
+      sigX: 480,
+      sigLineY: 452,
+      qrX: w - 140,
+      qrLabelX: w - 170,
+      qrLabelWidth: 135,
+    };
+  }
+  return {
+    startY: 150,
+    noLogoGap: 55,
+    afterLogo: 90,
+    afterInstitution: 70,
+    afterTitle: 100,
+    afterIntro: 38,
+    bottomY: 690,
+    infoWidth: 385,
+    sigX: (w - 210) / 2,
+    sigLineY: 620,
+    qrX: w - 60 - 75,
+    qrLabelX: w - 60 - 75 / 2 - 55,
+    qrLabelWidth: 110,
+  };
+}
+
+// Pozadinska slika preko cijele stranice (isječe se na format stranice), uz opcionalno posvjetljenje.
+function drawBackgroundImage(doc: PDFKit.PDFDocument, d: CertificateDesign, w: number, h: number) {
+  if (!d.backgroundImage) return false;
+  try {
+    const buf = Buffer.from(d.backgroundImage.slice(d.backgroundImage.indexOf(',') + 1), 'base64');
+    doc.image(buf, 0, 0, { cover: [w, h], align: 'center', valign: 'center' });
+    if (d.backgroundFade > 0) {
+      doc.save();
+      doc.rect(0, 0, w, h).fillColor(d.paperColor).fillOpacity(d.backgroundFade / 100).fill();
+      doc.restore();
+    }
+    return true;
+  } catch (err) {
+    console.error('Neuspješno renderovanje pozadine u PDF-u:', err);
+    return false;
+  }
+}
+
 /**
  * Crta certifikat. Sa zadanim dizajnom (DEFAULT_DESIGN) izgled je isti kao prije uvođenja prilagodbe.
  */
@@ -120,7 +174,8 @@ export async function renderCertificatePdf(data: CertificatePdfData, design: Cer
     color: { dark: '#0f172a', light: '#ffffff' },
   });
 
-  const doc = new PDFDocument({ size: 'A4', layout: 'landscape', margin: 40 });
+  const portrait = design.orientation === 'portrait';
+  const doc = new PDFDocument({ size: 'A4', layout: portrait ? 'portrait' : 'landscape', margin: 40 });
   const chunks: Uint8Array[] = [];
   doc.on('data', (chunk) => chunks.push(chunk));
   const pdfPromise = new Promise<Buffer>((resolve, reject) => {
@@ -134,26 +189,33 @@ export async function renderCertificatePdf(data: CertificatePdfData, design: Cer
   const pageWidth = doc.page.width;
   const pageHeight = doc.page.height;
   const contentWidth = pageWidth - 120;
+  const L = layoutFor(portrait, pageWidth);
 
   // --- POZADINA I OKVIR ---
-  if (design.paperColor.toLowerCase() !== '#ffffff') {
+  const hasBackground = drawBackgroundImage(doc, design, pageWidth, pageHeight);
+  if (!hasBackground && design.paperColor.toLowerCase() !== '#ffffff') {
     doc.rect(0, 0, pageWidth, pageHeight).fillColor(design.paperColor).fill();
   }
   drawShapes(doc, design, pageWidth, pageHeight);
   drawBorder(doc, design, pageWidth, pageHeight);
 
-  let currentY = 55;
+  // Na pozadinskoj slici sitni sivi tekst je tamniji radi čitljivosti
+  const muted1 = hasBackground ? '#334155' : '#64748b';
+  const muted2 = hasBackground ? '#334155' : '#475569';
+  const muted3 = hasBackground ? '#475569' : '#94a3b8';
+
+  let currentY = L.startY;
 
   if (logoBuffer) {
     try {
       doc.image(logoBuffer, pageWidth / 2 - 30, currentY, { width: 60, height: 60, fit: [60, 60] });
-      currentY += 70;
+      currentY += L.afterLogo;
     } catch (err) {
       console.error('Neuspješno renderovanje logotipa u PDF-u:', err);
       currentY += 15;
     }
   } else {
-    currentY += 25;
+    currentY += L.noLogoGap;
   }
 
   // 1. Izdavalac
@@ -165,7 +227,7 @@ export async function renderCertificatePdf(data: CertificatePdfData, design: Cer
       align: 'center',
       width: contentWidth,
     });
-  currentY += 45;
+  currentY += L.afterInstitution;
 
   // 2. Naziv dokumenta
   let certTitleSize = 28;
@@ -176,15 +238,15 @@ export async function renderCertificatePdf(data: CertificatePdfData, design: Cer
     doc.fontSize(certTitleSize);
   }
   doc.fillColor(design.primaryColor).text(rawCertTitle, 60, currentY, { align: 'center', width: contentWidth });
-  currentY += 65;
+  currentY += L.afterTitle;
 
   // 3. Uvodna rečenica
   doc
     .font('Roboto-Regular')
     .fontSize(11)
-    .fillColor('#64748b')
+    .fillColor(muted1)
     .text(design.introText || DEFAULT_INTRO_TEXT, 60, currentY, { align: 'center', width: contentWidth });
-  currentY += 28;
+  currentY += L.afterIntro;
 
   // 4. Ime polaznika
   let nameSize = 28;
@@ -198,29 +260,30 @@ export async function renderCertificatePdf(data: CertificatePdfData, design: Cer
 
 
   // --- DONJI DIO ---
-  const bottomY = 410;
+  const bottomY = L.bottomY;
+  const infoOpts = L.infoWidth ? { width: L.infoWidth } : {};
   let datesText = `Datum izdavanja: ${new Date(data.createdAt).toLocaleDateString('bs-BA')}`;
   if (data.expiresAt) {
     datesText += `  |  Rok važenja (Vrijedi do): ${new Date(data.expiresAt).toLocaleDateString('bs-BA')}`;
   }
-  doc.font('Roboto-Regular').fontSize(9).fillColor('#64748b').text(datesText, 60, bottomY);
+  doc.font('Roboto-Regular').fontSize(9).fillColor(muted1).text(datesText, 60, bottomY, infoOpts);
   doc
     .font('Roboto-Regular')
     .fontSize(8)
-    .fillColor('#475569')
-    .text(`Kod za provjeru: ${data.certificateHash || 'N/A'}`, 60, bottomY + 22);
+    .fillColor(muted2)
+    .text(`Kod za provjeru: ${data.certificateHash || 'N/A'}`, 60, bottomY + 22, infoOpts);
   doc
     .font('Roboto-Regular')
     .fontSize(8)
-    .fillColor('#94a3b8')
-    .text(`Zapis na mreži (Base TX): ${data.txHash || 'N/A'}`, 60, bottomY + 38);
+    .fillColor(muted3)
+    .text(`Zapis na mreži (Base TX): ${data.txHash || 'N/A'}`, 60, bottomY + 38, infoOpts);
   doc.font('Roboto-Bold').fontSize(10).fillColor(design.primaryColor).text('diploma.ba', 60, bottomY + 70);
 
   // Potpis nadležne osobe (samo ako je podešen)
   if (design.signatureImage || design.signerName || design.signerTitle) {
-    const sx = 480;
+    const sx = L.sigX;
     const sw = 210;
-    const lineY = 452;
+    const lineY = L.sigLineY;
     if (design.signatureImage) {
       try {
         const sig = Buffer.from(design.signatureImage.slice(design.signatureImage.indexOf(',') + 1), 'base64');
@@ -240,17 +303,17 @@ export async function renderCertificatePdf(data: CertificatePdfData, design: Cer
       ty += 14;
     }
     if (design.signerTitle) {
-      doc.font('Roboto-Regular').fontSize(8.5).fillColor('#64748b')
+      doc.font('Roboto-Regular').fontSize(8.5).fillColor(muted1)
         .text(design.signerTitle, sx, ty, { width: sw, align: 'center', lineBreak: false });
     }
   }
 
-  doc.image(qrCodeBuffer, pageWidth - 140, bottomY - 5, { width: 75, height: 75 });
+  doc.image(qrCodeBuffer, L.qrX, bottomY - 5, { width: 75, height: 75 });
   doc
     .font('Roboto-Regular')
     .fontSize(7)
-    .fillColor('#94a3b8')
-    .text('Skenirajte za provjeru', pageWidth - 170, bottomY + 73, { align: 'center', width: 135 });
+    .fillColor(muted3)
+    .text('Skenirajte za provjeru', L.qrLabelX, bottomY + 73, { align: 'center', width: L.qrLabelWidth });
 
   doc.end();
   return pdfPromise;

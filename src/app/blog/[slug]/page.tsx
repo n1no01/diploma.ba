@@ -87,7 +87,7 @@ async function PostContent({ params }: Props) {
           <Link href="/verifikuj" className="rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2.5 transition">
             Provjeri certifikat
           </Link>
-          <Link href="/register" className="rounded-xl border border-slate-200 hover:border-slate-300 text-slate-700 text-sm font-semibold px-4 py-2.5 transition">
+          <Link href="/registracija" className="rounded-xl border border-slate-200 hover:border-slate-300 text-slate-700 text-sm font-semibold px-4 py-2.5 transition">
             Registrujte ustanovu
           </Link>
         </div>

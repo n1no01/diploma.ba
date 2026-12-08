@@ -71,7 +71,7 @@ export default function ZaboravljenaLozinkaPage() {
         </form>
 
         <p className="text-slate-500 text-xs text-center mt-6">
-          <Link href="/login" className="text-blue-600 hover:underline font-medium">Nazad na prijavu</Link>
+          <Link href="/prijava" className="text-blue-600 hover:underline font-medium">Nazad na prijavu</Link>
         </p>
       </div>
     </main>

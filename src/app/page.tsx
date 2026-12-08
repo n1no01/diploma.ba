@@ -185,6 +185,25 @@ export default function Home() {
         </div>
       </section>
 
+      {/* BLOG */}
+      <section id="blog" className="w-full mt-24 text-left scroll-mt-24">
+        <div className="max-w-3xl mx-auto rounded-3xl bg-white border border-slate-200 shadow-sm p-8 md:p-10 flex flex-col md:flex-row md:items-center gap-6 justify-between">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-widest text-blue-600">Blog</p>
+            <h2 className="text-2xl font-bold text-slate-900 mt-1">Vodiči za poslodavce i škole</h2>
+            <p className="text-sm text-slate-600 mt-2 leading-relaxed">
+              Kako provjeriti da li je diploma ili certifikat originalan, na šta paziti i kako izdati certifikate kojima se vjeruje.
+            </p>
+          </div>
+          <Link
+            href="/blog"
+            className="shrink-0 inline-block px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition text-center"
+          >
+            Pročitaj blog
+          </Link>
+        </div>
+      </section>
+
       {/* KOLAPSIBILNA (ACCORDION) FAQ SEKCIJA */}
       <section id="faq" className="w-full mt-24 text-left scroll-mt-24">
         <div className="text-center max-w-2xl mx-auto mb-12">

@@ -56,7 +56,7 @@ export async function POST(request: Request) {
           <h2 style="color: #111827;">Čestitamo, ${institution.name}!</h2>
           <p style="color: #374151; font-size: 16px;">Administrator je pregledao i odobrio vaš zahtjev za registraciju na platformi Diploma.ba.</p>
           <div style="margin: 25px 0;">
-            <a href="https://diploma.ba/login" style="background-color: #2563eb; color: #ffffff; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold; display: inline-block;">Prijavite se na portal</a>
+            <a href="https://diploma.ba/prijava" style="background-color: #2563eb; color: #ffffff; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold; display: inline-block;">Prijavite se na portal</a>
           </div>
           <p style="color: #6b7280; font-size: 14px;">"Vaš nalog je sada spreman za sigurno izdavanje i verifikaciju digitalnih certifikata na platformi.</p>
         </div>

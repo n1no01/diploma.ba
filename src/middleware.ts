@@ -17,7 +17,7 @@ export async function middleware(request: NextRequest) {
     pathname.startsWith("/portal") || pathname.startsWith("/izdavanje") || pathname.startsWith("/profil");
 
   if ((isAccountArea || pathname.startsWith("/prihvati-uslove")) && !token) {
-    return NextResponse.redirect(new URL("/login", request.url));
+    return NextResponse.redirect(new URL("/prijava", request.url));
   }
 
   // 2b. Uslovi korištenja: ustanova mora prihvatiti trenutnu verziju (admin je izuzet)
@@ -28,7 +28,7 @@ export async function middleware(request: NextRequest) {
   // 3. Zaštita za /admin (SAMO korisnici sa ulogom ADMIN)
   if (pathname.startsWith("/admin")) {
     if (!token) {
-      return NextResponse.redirect(new URL("/login", request.url));
+      return NextResponse.redirect(new URL("/prijava", request.url));
     }
     
     // Ako nije admin, šaljemo ga na počeotak ili na portal

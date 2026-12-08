@@ -50,7 +50,7 @@ const authConfig = NextAuth({
     })
   ],
   pages: {
-    signIn: "/login",
+    signIn: "/prijava",
   },
   secret: process.env.NEXTAUTH_SECRET,
 });

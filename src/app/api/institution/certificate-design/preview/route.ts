@@ -19,13 +19,14 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Previše zahtjeva za pregled. Pričekajte nekoliko minuta.' }, { status: 429 });
     }
 
-    let body: { design?: unknown };
+    let body: { design?: unknown; program?: unknown };
     try {
       body = await req.json();
     } catch {
       return NextResponse.json({ error: 'Neispravan zahtjev.' }, { status: 400 });
     }
     const design = sanitizeDesign(body.design);
+    const programName = typeof body.program === 'string' ? body.program.replace(/\s+/g, ' ').trim().slice(0, 120) : '';
 
     const inst = await pool.query('SELECT name, logo_url FROM institutions WHERE LOWER(email) = LOWER($1)', [email]);
     if (inst.rows.length === 0) return NextResponse.json({ error: 'Institucija nije pronađena.' }, { status: 404 });
@@ -35,7 +36,7 @@ export async function POST(req: Request) {
       {
         institutionName: inst.rows[0].name,
         logoUrl: inst.rows[0].logo_url,
-        certificateType: 'Naziv certifikata',
+        certificateType: programName || 'Naziv certifikata',
         studentName: 'Ime i Prezime',
         createdAt: new Date(),
         expiresAt: null,

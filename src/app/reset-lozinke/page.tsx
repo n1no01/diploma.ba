@@ -50,7 +50,7 @@ function ResetForm() {
     return (
       <div className="space-y-4 text-center">
         <p className="text-emerald-700 text-xs bg-emerald-50 p-3 rounded-xl border border-emerald-200 font-medium">{done}</p>
-        <Link href="/login" className="inline-block px-5 py-2.5 rounded-xl font-semibold bg-blue-600 hover:bg-blue-700 text-white text-sm transition">
+        <Link href="/prijava" className="inline-block px-5 py-2.5 rounded-xl font-semibold bg-blue-600 hover:bg-blue-700 text-white text-sm transition">
           Prijavi se
         </Link>
       </div>
