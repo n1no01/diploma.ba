@@ -137,10 +137,18 @@ export default function Markdown({ content }: { content: string }) {
       const ordered = RE_OL.test(line) && !RE_UL.test(line);
       const re = ordered ? RE_OL : RE_UL;
       const items: string[] = [];
-      while (i < lines.length && re.test(lines[i])) items.push(lines[i++].match(re)![1]);
+      const start = ordered ? parseInt(line.trim(), 10) : undefined;
+      while (i < lines.length) {
+        if (re.test(lines[i])) { items.push(lines[i++].match(re)![1]); continue; }
+        // prazan red između stavki ne prekida listu (inače bi svaka stavka dobila broj 1)
+        let j = i;
+        while (j < lines.length && !lines[j].trim()) j++;
+        if (j > i && j < lines.length && re.test(lines[j])) { i = j; continue; }
+        break;
+      }
       const Tag = ordered ? 'ol' : 'ul';
       blocks.push(
-        <Tag key={k++} className={`my-5 ml-6 space-y-2 text-slate-700 leading-relaxed ${ordered ? 'list-decimal' : 'list-disc'}`}>
+        <Tag key={k++} {...(ordered && start && start > 1 ? { start } : {})} className={`my-5 ml-6 space-y-2 text-slate-700 leading-relaxed ${ordered ? 'list-decimal' : 'list-disc'}`}>
           {items.map((it, idx) => <li key={idx}>{renderInline(it, `l${k}-${idx}`)}</li>)}
         </Tag>
       );
