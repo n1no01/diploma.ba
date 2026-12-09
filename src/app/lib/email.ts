@@ -105,7 +105,7 @@ export async function sendCertificateEmail({
             <p style="margin: 0; font-size: 18px; font-weight: bold; color: #0f172a;">${certificateTitle}</p>
           </div>
           <p style="font-size: 14px; line-height: 1.6; color: #475569;">
-            Vaš dokument je nepromjenjivo zapisan na Base blockchain mreži. Klikom na dugme ispod možete ga provjeriti i, po želji, preuzeti kao <strong>PDF certifikat</strong>.
+            Vaš dokument je nepromjenjivo zapisan na Base blockchain mreži. Klikom na dugme ispod možete ga provjeriti, preuzeti kao <strong>PDF certifikat</strong> i dodati na svoj <strong>LinkedIn profil</strong>.
           </p>
           <div style="text-align: center; margin: 35px 0;">
             <a href="${verifyUrl}" style="background-color: #2563eb; color: #ffffff; padding: 14px 28px; text-decoration: none; font-weight: bold; border-radius: 12px; display: inline-block; box-shadow: 0 4px 6px rgba(37, 99, 235, 0.2);">

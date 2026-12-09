@@ -2,6 +2,7 @@
 
 import { useState, useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
+import { linkedInAddToProfileUrl, linkedInShareUrl } from '../lib/linkedin';
 
 function VerifyContent() {
   const searchParams = useSearchParams();
@@ -278,7 +279,22 @@ function VerifyContent() {
 
             {/* Dugme za preuzimanje PDF certifikata prikazuje se SAMO ako je dokument aktivan (nije poništen i nije istekao) */}
             {!isRevoked && !isExpired && (
-              <div className="pt-4 border-t border-slate-100 flex justify-end">
+              <div className="pt-4 border-t border-slate-100 flex flex-wrap justify-end gap-2">
+                <a
+                  href={linkedInAddToProfileUrl({
+                    name: certData.certificate_type || 'Certifikat',
+                    organizationName: certData.institution_name,
+                    issuedAt: certData.created_at,
+                    expiresAt: certData.expires_at,
+                    certUrl: `${window.location.origin}/api/certificates/${certData.certificate_hash}/pdf`,
+                    certId: certData.certificate_hash,
+                  })}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="bg-[#0A66C2] hover:bg-[#004182] text-white font-semibold px-5 py-2.5 rounded-xl transition shadow-sm flex items-center gap-2 text-xs cursor-pointer"
+                >
+                  <span>Dodaj na LinkedIn profil</span>
+                </a>
                 <a
                   href={`/api/certificates/${certData.certificate_hash}/pdf`}
                   target="_blank"
